@@ -1,5 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import type { AuditEvent } from '../api/types'
+import { isNoise } from '../api/filters'
 
 interface Props { events: AuditEvent[] }
 
@@ -7,7 +8,9 @@ const COLORS = ['#6366f1', '#22d3ee', '#34d399', '#f59e0b', '#f87171', '#a78bfa'
 
 export function ActionBreakdown({ events }: Props) {
   const counts: Record<string, number> = {}
-  events.forEach(e => { counts[e.action] = (counts[e.action] ?? 0) + 1 })
+  events.filter(e => !isNoise(e)).forEach(e => {
+    counts[e.action] = (counts[e.action] ?? 0) + 1
+  })
 
   const data = Object.entries(counts)
     .map(([action, count]) => ({ action, count }))
@@ -16,9 +19,10 @@ export function ActionBreakdown({ events }: Props) {
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-      <h2 className="text-white font-semibold mb-4">Top Actions</h2>
+      <h2 className="text-white font-semibold mb-1">Top Security Actions</h2>
+      <p className="text-slate-500 text-xs mb-4">http_request excluded</p>
       {data.length === 0 ? (
-        <p className="text-slate-500 text-sm text-center py-8">No events to display</p>
+        <p className="text-slate-500 text-sm text-center py-8">No security events to display</p>
       ) : (
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={data} layout="vertical">

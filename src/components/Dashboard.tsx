@@ -1,14 +1,22 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Shield, LogOut, RefreshCw } from 'lucide-react'
+import { Shield, LogOut, RefreshCw, ShieldX } from 'lucide-react'
 import { auditEvents, auth } from '../api/audit'
 import { clearToken } from '../api/client'
 import type { AuditEvent, PageResponse, UserProfile } from '../api/types'
+import type { QuickFilter } from '../api/filters'
 import { StatsCards } from './StatsCards'
 import { EventTimeline } from './EventTimeline'
 import { ActionBreakdown } from './ActionBreakdown'
 import { AuditTable } from './AuditTable'
 
 interface Props { onLogout: () => void }
+
+const QUICK_FILTER_LABELS: Record<QuickFilter, string> = {
+  all: 'All Events',
+  failures: 'Auth Failures',
+  rate_limited: 'Rate Limited',
+  suspicious: 'Suspicious',
+}
 
 export function Dashboard({ onLogout }: Props) {
   const [user, setUser] = useState<UserProfile | null>(null)
@@ -17,6 +25,7 @@ export function Dashboard({ onLogout }: Props) {
   const [currentPage, setCurrentPage] = useState(0)
   const [actor, setActor] = useState('')
   const [action, setAction] = useState('')
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all')
   const [loading, setLoading] = useState(false)
   const [lastRefresh, setLastRefresh] = useState(new Date())
 
@@ -64,11 +73,29 @@ export function Dashboard({ onLogout }: Props) {
     setCurrentPage(0)
   }
 
+  function handleActorClick(actorName: string) {
+    setActor(actorName)
+    setAction('')
+    setCurrentPage(0)
+  }
+
   function handleRefresh() {
     fetchAllForCharts()
     fetchPage(currentPage, actor, action)
     setLastRefresh(new Date())
   }
+
+  function handleQuickFilter(f: QuickFilter) {
+    setQuickFilter(f)
+    setCurrentPage(0)
+  }
+
+  const QUICK_FILTERS: { label: string; value: QuickFilter; cls: string }[] = [
+    { label: 'All', value: 'all', cls: 'bg-slate-700 hover:bg-slate-600 text-white' },
+    { label: 'Auth Failures', value: 'failures', cls: 'bg-red-900/60 hover:bg-red-900 text-red-200' },
+    { label: 'Rate Limited', value: 'rate_limited', cls: 'bg-amber-900/60 hover:bg-amber-900 text-amber-200' },
+    { label: 'Suspicious', value: 'suspicious', cls: 'bg-orange-900/60 hover:bg-orange-900 text-orange-200' },
+  ]
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -87,7 +114,7 @@ export function Dashboard({ onLogout }: Props) {
             <RefreshCw className="w-4 h-4" />
           </button>
           <span className="text-slate-500 text-xs hidden sm:block">
-            Updated {lastRefresh.toLocaleTimeString()}
+            {lastRefresh.toLocaleTimeString()}
           </span>
           {user && (
             <span className="text-slate-300 text-sm bg-slate-800 px-3 py-1.5 rounded-lg">
@@ -101,17 +128,42 @@ export function Dashboard({ onLogout }: Props) {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-6 space-y-6">
-        <StatsCards events={allEvents} />
+        <StatsCards events={allEvents} activeFilter={quickFilter} onFilter={handleQuickFilter} />
+
+        <div className="flex items-center gap-2">
+          <ShieldX className="w-4 h-4 text-slate-500" />
+          <span className="text-slate-500 text-xs">Quick filter:</span>
+          {QUICK_FILTERS.map(f => (
+            <button
+              key={f.value}
+              onClick={() => handleQuickFilter(f.value)}
+              className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${f.cls} ${
+                quickFilter === f.value ? 'ring-2 ring-white/20 opacity-100' : 'opacity-60 hover:opacity-100'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+          {quickFilter !== 'all' && (
+            <span className="text-slate-500 text-xs ml-2">
+              Showing: <span className="text-white">{QUICK_FILTER_LABELS[quickFilter]}</span>
+            </span>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <EventTimeline events={allEvents} />
           <ActionBreakdown events={allEvents} />
         </div>
+
         <AuditTable
           data={page}
           loading={loading}
           page={currentPage}
+          quickFilter={quickFilter}
           onPageChange={setCurrentPage}
           onFilter={handleFilter}
+          onActorClick={handleActorClick}
         />
       </main>
     </div>
