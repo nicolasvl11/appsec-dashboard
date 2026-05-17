@@ -4,6 +4,12 @@ Security monitoring dashboard for [appsec-java-core](https://github.com/nicolasv
 
 ---
 
+## Demo
+
+![AppSec Dashboard](docs/demo.png)
+
+---
+
 ## Features
 
 - **Live audit event feed** — paginated table with actor/action filters

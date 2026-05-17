@@ -17,7 +17,7 @@ export function LoginPage({ onLogin }: Props) {
     setLoading(true)
     try {
       const res = await auth.login(username, password)
-      saveToken(res.accessToken)
+      saveToken(res.token)
       onLogin()
     } catch {
       setError('Invalid credentials or server unavailable.')

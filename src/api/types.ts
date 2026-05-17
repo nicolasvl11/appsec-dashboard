@@ -16,8 +16,10 @@ export interface PageResponse<T> {
 }
 
 export interface AuthResponse {
-  accessToken: string
+  token: string
   refreshToken: string
+  username: string
+  role: string
 }
 
 export interface UserProfile {
