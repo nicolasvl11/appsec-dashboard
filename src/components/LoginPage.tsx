@@ -3,9 +3,9 @@ import { Shield } from 'lucide-react'
 import { auth } from '../api/audit'
 import { saveToken } from '../api/client'
 
-interface Props { onLogin: () => void }
+interface Props { onLogin: () => void; onShowFindings: () => void }
 
-export function LoginPage({ onLogin }: Props) {
+export function LoginPage({ onLogin, onShowFindings }: Props) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -74,6 +74,12 @@ export function LoginPage({ onLogin }: Props) {
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <button
+          onClick={onShowFindings}
+          className="w-full text-slate-400 hover:text-white text-sm py-3 mt-2 transition-colors"
+        >
+          View a scan report without signing in
+        </button>
       </div>
     </div>
   )
