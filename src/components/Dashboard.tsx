@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Shield, LogOut, RefreshCw, ShieldX } from 'lucide-react'
+import { Shield, LogOut, RefreshCw, ScanSearch, ShieldX } from 'lucide-react'
 import { auditEvents, auth } from '../api/audit'
 import { clearToken } from '../api/client'
 import type { AuditEvent, PageResponse, UserProfile } from '../api/types'
@@ -9,7 +9,7 @@ import { EventTimeline } from './EventTimeline'
 import { ActionBreakdown } from './ActionBreakdown'
 import { AuditTable } from './AuditTable'
 
-interface Props { onLogout: () => void }
+interface Props { onLogout: () => void; onShowFindings: () => void }
 
 const QUICK_FILTER_LABELS: Record<QuickFilter, string> = {
   all: 'All Events',
@@ -18,7 +18,7 @@ const QUICK_FILTER_LABELS: Record<QuickFilter, string> = {
   suspicious: 'Suspicious',
 }
 
-export function Dashboard({ onLogout }: Props) {
+export function Dashboard({ onLogout, onShowFindings }: Props) {
   const [user, setUser] = useState<UserProfile | null>(null)
   const [allEvents, setAllEvents] = useState<AuditEvent[]>([])
   const [page, setPage] = useState<PageResponse<AuditEvent> | null>(null)
@@ -26,23 +26,23 @@ export function Dashboard({ onLogout }: Props) {
   const [actor, setActor] = useState('')
   const [action, setAction] = useState('')
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [lastRefresh, setLastRefresh] = useState(new Date())
 
-  const fetchPage = useCallback(async (p: number, a: string, ac: string) => {
-    setLoading(true)
-    try {
-      const res = await auditEvents.list(p, 20, a || undefined, ac || undefined)
-      setPage(res)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const fetchPage = useCallback((p: number, a: string, ac: string) =>
+    auditEvents.list(p, 20, a || undefined, ac || undefined)
+      .then(res => {
+        setPage(res)
+        setFailed(false)
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false)), [])
 
-  const fetchAllForCharts = useCallback(async () => {
-    const res = await auditEvents.list(0, 100)
-    setAllEvents(res.content)
-  }, [])
+  const fetchAllForCharts = useCallback(() =>
+    auditEvents.list(0, 100)
+      .then(res => setAllEvents(res.content))
+      .catch(() => {}), [])
 
   useEffect(() => {
     auth.me().then(setUser).catch(() => {})
@@ -110,6 +110,9 @@ export function Dashboard({ onLogout }: Props) {
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <button onClick={onShowFindings} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800 transition-colors">
+            <ScanSearch className="w-4 h-4" /> Scan findings
+          </button>
           <button onClick={handleRefresh} className="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition-colors" title="Refresh">
             <RefreshCw className="w-4 h-4" />
           </button>
@@ -128,6 +131,11 @@ export function Dashboard({ onLogout }: Props) {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+        {failed && (
+          <div role="alert" className="bg-red-950 border border-red-800 text-red-300 text-sm rounded-xl p-4">
+            Audit events could not be loaded. What you see may be out of date.
+          </div>
+        )}
         <StatsCards events={allEvents} activeFilter={quickFilter} onFilter={handleQuickFilter} />
 
         <div className="flex items-center gap-2">
